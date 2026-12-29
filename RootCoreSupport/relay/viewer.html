@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>RootCore Viewer</title>
+<input id="c" placeholder="رمز الاقتران" inputmode="numeric"><button id="b">اتصال</button>
+<p id="s"></p><ul id="f"></ul><img id="i" style="max-width:100%">
+<script>
+let ws;
+b.onclick = () => {
+  ws?.close();
+  ws = new WebSocket(location.origin.replace(/^http/, 'ws'));
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code: c.value.trim() }));
+  ws.onclose = e => s.textContent = 'انتهت الجلسة ' + e.reason;
+  ws.onmessage = e => {
+    if (typeof e.data === 'string') return void (s.textContent = 'متصل');
+    const d = new Uint8Array(e.data);
+    if (d[0] === 1) {
+      URL.revokeObjectURL(i.src);
+      i.src = URL.createObjectURL(new Blob([d.subarray(1)], { type: 'image/jpeg' }));
+    } else {
+      const n = d[1] * 256 + d[2], a = document.createElement('a'), li = document.createElement('li');
+      a.download = a.textContent = new TextDecoder().decode(d.subarray(3, 3 + n));
+      a.href = URL.createObjectURL(new Blob([d.subarray(3 + n)]));
+      li.append(a); f.append(li);
+    }
+  };
+};
+</script></html>
